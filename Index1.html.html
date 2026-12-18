@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CYBER-DUNGEON V6 - Ultimate Edition</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #05070a;
+      padding: 16px;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+    }
+    canvas {
+      max-width: 100%;
+      height: auto;
+    }
+    .class-card {
+      background: #161b22;
+      border: 2px solid #30363d;
+      border-radius: 12px;
+      padding: 12px 10px;
+      width: 168px;
+      cursor: pointer;
+      color: #fff;
+      text-align: center;
+      transition: 0.15s;
+    }
+    .class-card:hover {
+      transform: translateY(-4px);
+      background: #1f2937;
+    }
+  </style>
+</head>
+<body>
+
+<div id="game-root" style="background:#0a0c10; color:#c9d1d9; padding:16px; border-radius:16px; text-align:center; width:100%; max-width:740px; margin:auto; border:2px solid #00f0ff; box-shadow: 0 0 25px rgba(0, 240, 255, 0.25); transition:0.5s;">
+  
+  <!-- Header -->
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #1f2937; padding-bottom:8px; flex-wrap:wrap; gap:6px;">
+    <h2 id="game-title" style="color:#00f0ff; margin:0; font-size:18px; font-weight:800;">
+      ⚔️ CYBER-DUNGEON <span style="font-size:11px; color:#facc15; background:rgba(250,204,21,0.15); padding:2px 6px; border-radius:4px;">V6</span>
+      <span id="ng-badge" style="display:none; font-size:11px; color:#fb7185; background:rgba(251,113,133,0.18); padding:2px 6px; border-radius:4px; margin-left:4px;">NG+1</span>
+    </h2>
+    <div style="display:flex; align-items:center; gap:8px; font-size:12px;">
+      <span id="biome-badge" style="color:#00f0ff; font-weight:bold;">Neon Sector</span>
+      <span>Floor <span id="floor-badge" style="color:#fff; font-weight:bold; font-size:15px;">1</span>/30</span>
+      <button id="sfx-btn" onclick="toggleSFX()" style="background:#161b22; color:#7ee787; border:1px solid #30363d; border-radius:6px; padding:3px 8px; cursor:pointer; font-size:11px; font-weight:bold;">🔊 SFX</button>
+    </div>
+  </div>
+  
+  <!-- Stats Bar -->
+  <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:6px; margin-bottom:8px;">
+    <div style="background:#161b22; padding:6px; border-radius:8px; border:1px solid #ff0055;">
+      <div style="font-size:10px; color:#ff7b72;">HP / SHIELD</div>
+      <div style="font-size:14px; font-weight:bold; color:#ff4466;" id="hp-txt">120/120</div>
+      <div style="background:#2d1319; height:5px; border-radius:3px; margin-top:3px; overflow:hidden;">
+        <div id="hp-bar" style="width:100%; height:100%; background:#ff2a55;"></div>
+      </div>
+    </div>
+    <div style="background:#161b22; padding:6px; border-radius:8px; border:1px solid #00f0ff;">
+      <div style="font-size:10px; color:#79c0ff;" id="class-label">ATK</div>
+      <div style="font-size:14px; font-weight:bold; color:#00f0ff;" id="atk-txt">28</div>
+    </div>
+    <div style="background:#161b22; padding:6px; border-radius:8px; border:1px solid #ffcc00;">
+      <div style="font-size:10px; color:#ffd700;">Credits</div>
+      <div style="font-size:14px; font-weight:bold; color:#ffd700;" id="gold-txt">0 🪙</div>
+    </div>
+    <div style="background:#161b22; padding:6px; border-radius:8px; border:1px solid #a855f7;">
+      <div style="font-size:10px; color:#c084fc;">ศัตรู</div>
+      <div style="font-size:14px; font-weight:bold; color:#d8b4fe;" id="enemies-txt">0</div>
+    </div>
+  </div>
+
+  <!-- Boss HP Bar -->
+  <div id="boss-ui" style="display:none; background:#1f1118; border:1px solid #ff2a55; border-radius:8px; padding:6px 12px; margin-bottom:8px;">
+    <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:bold; margin-bottom:4px;">
+      <span id="boss-name" style="color:#ff5577;">🤖 IRON SENTINEL</span>
+      <span id="boss-hp-txt" style="color:#fff;">300/300</span>
+    </div>
+    <div style="background:#3b0714; height:10px; border-radius:5px; overflow:hidden;">
+      <div id="boss-hp-bar" style="width:100%; height:100%; background:linear-gradient(90deg, #ff0055, #ff9900); transition:0.2s;"></div>
+    </div>
+  </div>
+
+  <!-- Skill Bar -->
+  <div style="display:flex; justify-content:center; gap:8px; margin-bottom:8px;">
+    <button id="btn-q" onclick="useSkillQ()" style="flex:1; max-width:220px; padding:7px 10px; background:#082f49; color:#38bdf8; border:1px solid #38bdf8; border-radius:8px; font-weight:bold; cursor:pointer; font-size:12px;">
+      ⚡ [Q] คลื่นดาบ
+    </button>
+    <button id="btn-e" onclick="useSkillE()" style="flex:1; max-width:220px; padding:7px 10px; background:#064e3b; color:#34d399; border:1px solid #34d399; border-radius:8px; font-weight:bold; cursor:pointer; font-size:12px;">
+      💚 [E] ฮีลตัวเอง
+    </button>
+  </div>
+
+  <!-- Active Buffs & Relics -->
+  <div id="buff-strip" style="font-size:11px; color:#94a3b8; margin-bottom:6px; min-height:16px;">
+    บัพ: ยังไม่มี
+  </div>
+
+  <!-- Game Canvas & Overlays -->
+  <div style="position:relative; margin:auto; display:inline-block; max-width:100%; border:3px solid #1f2937; border-radius:10px; overflow:hidden; background:#080b11;">
+    <canvas id="gameCanvas" width="600" height="360" style="display:block; image-rendering:pixelated;"></canvas>
+    
+    <!-- Class Selection Overlay -->
+    <div id="class-overlay" style="position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(5,8,15,0.95); display:flex; flex-direction:column; justify-content:center; align-items:center; z-index:25; padding:12px;">
+      <h2 style="color:#00f0ff; margin:0 0 4px 0; font-size:21px; font-weight:900;">🎮 เลือกสายอาชีพของคุณ</h2>
+      <p style="color:#94a3b8; margin:0 0 14px 0; font-size:12px;">แต่ละอาชีพมีค่าสเตตัสและจุดเด่นต่างกัน</p>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; width:100%;">
+        <button class="class-card" style="border-color:#38bdf8;" onclick="startWithClass('knight')">
+          <div style="font-size:30px;">🛡️</div>
+          <div style="font-size:14px; font-weight:bold; color:#38bdf8; margin:4px 0;">Cyber-Knight</div>
+          <div style="font-size:11px; color:#cbd5e1; line-height:1.4;">
+            HP 150 | ATK 30<br>
+            ถึกทน ตีหนัก<br>
+            <span style="color:#7dd3fc;">[Q] แรง x1.6</span>
+          </div>
+        </button>
+        <button class="class-card" style="border-color:#c084fc;" onclick="startWithClass('ninja')">
+          <div style="font-size:30px;">🥷</div>
+          <div style="font-size:14px; font-weight:bold; color:#c084fc; margin:4px 0;">Neon-Ninja</div>
+          <div style="font-size:11px; color:#cbd5e1; line-height:1.4;">
+            HP 95 | ATK 32<br>
+            <span style="color:#f472b6;">คริติคอล 35% (x2)</span><br>
+            <span style="color:#d8b4fe;">[Q] คูลดาวน์ไว (3)</span>
+          </div>
+        </button>
+        <button class="class-card" style="border-color:#34d399;" onclick="startWithClass('mage')">
+          <div style="font-size:30px;">🤖</div>
+          <div style="font-size:14px; font-weight:bold; color:#34d399; margin:4px 0;">Techno-Mage</div>
+          <div style="font-size:11px; color:#cbd5e1; line-height:1.4;">
+            HP 110 | ATK 24<br>
+            <span style="color:#6ee7b7;">มีโดรนผู้ช่วยทันที</span><br>
+            <span style="color:#a7f3d0;">[E] ฮีลแรง (+65)</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Buff / Relic Overlay -->
+    <div id="buff-overlay" style="position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(5,8,15,0.93); display:none; flex-direction:column; justify-content:center; align-items:center; z-index:15; padding:12px;">
+      <h2 id="draft-title" style="color:#facc15; margin:0 0 6px 0; font-size:20px;">✨ ผ่านด่าน! เลือกบัพ 1 อย่าง</h2>
+      <p id="draft-sub" style="color:#94a3b8; margin:0 0 12px 0; font-size:12px;">ด่านต่อไปจะยากขึ้นนิดหน่อย เลือกให้เหมาะกับสไตล์ของคุณ!</p>
+      <div id="buff-cards" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; width:100%;"></div>
+    </div>
+
+    <!-- Game Over / Victory Overlay -->
+    <div id="screen-overlay" style="position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(10,12,18,0.92); display:none; flex-direction:column; justify-content:center; align-items:center; z-index:20; padding:12px;">
+      <h1 id="overlay-title" style="color:#ff2a55; margin:0 0 10px 0; font-size:30px; font-weight:900;">GAME OVER</h1>
+      <p id="overlay-sub" style="color:#c9d1d9; margin:0 0 18px 0; font-size:14px; line-height:1.5;"></p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+        <button id="btn-ngplus" onclick="startNewGamePlus()" style="display:none; padding:10px 20px; background:linear-gradient(90deg, #f97316, #facc15); color:#000; border:none; border-radius:6px; font-weight:bold; cursor:pointer; font-size:14px;">🔥 ลุยต่อ New Game+ (NG+)</button>
+        <button onclick="openClassSelect()" style="padding:10px 20px; background:#00f0ff; color:#000; border:none; border-radius:6px; font-weight:bold; cursor:pointer; font-size:14px;">🔄 เลือกอาชีพ & เริ่มใหม่</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log Box -->
+  <div id="log-box" style="background:#0d1117; color:#79c0ff; border:1px solid #21262d; border-radius:8px; padding:7px; margin-top:8px; min-height:38px; display:flex; align-items:center; justify-content:center; font-size:12px; font-family:monospace;">
+    📡 เลือกสายอาชีพเพื่อเริ่มลุย CYBER-DUNGEON!
+  </div>
+
+  <!-- Controls + Quick Boss Warp -->
+  <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <div style="margin:auto;">
+      <button onclick="handleInput(0,-1)" style="width:40px; height:34px; cursor:pointer; background:#161b22; color:#00f0ff; border:1px solid #00f0ff; border-radius:5px; font-weight:bold;">▲</button><br>
+      <button onclick="handleInput(-1,0)" style="width:40px; height:34px; margin-top:3px; cursor:pointer; background:#161b22; color:#00f0ff; border:1px solid #00f0ff; border-radius:5px; font-weight:bold;">◄</button>
+      <button onclick="handleInput(0,1)" style="width:40px; height:34px; margin-top:3px; cursor:pointer; background:#161b22; color:#00f0ff; border:1px solid #00f0ff; border-radius:5px; font-weight:bold;">▼</button>
+      <button onclick="handleInput(1,0)" style="width:40px; height:34px; margin-top:3px; cursor:pointer; background:#161b22; color:#00f0ff; border:1px solid #00f0ff; border-radius:5px; font-weight:bold;">►</button>
+    </div>
+    
+    <div style="background:#161b22; padding:8px; border-radius:8px; font-size:11px; border:1px solid #21262d; margin:auto;">
+      <div style="color:#facc15; margin-bottom:4px; font-weight:bold;">🚀 ปุ่มลัดทดสอบบอส (Dev Warp):</div>
+      <button onclick="warpTo(10)" style="padding:4px 8px; cursor:pointer; background:#0c4a6e; color:#7dd3fc; border:1px solid #38bdf8; border-radius:4px; font-size:11px;">ชั้น 10 (Iron)</button>
+      <button onclick="warpTo(20)" style="padding:4px 8px; cursor:pointer; background:#4c1d95; color:#d8b4fe; border:1px solid #a855f7; border-radius:4px; font-size:11px;">ชั้น 20 (Phantom)</button>
+      <button onclick="warpTo(30)" style="padding:4px 8px; cursor:pointer; background:#7c2d12; color:#fdba74; border:1px solid #f97316; border-radius:4px; font-size:11px;">ชั้น 30 (Prime)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// === ระบบเสียง 8-Bit (Web Audio API) ===
+let sfxEnabled = true;
+let audioCtx = null;
+
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function toggleSFX() {
+  sfxEnabled = !sfxEnabled;
+  const btn = document.getElementById("sfx-btn");
+  btn.innerText = sfxEnabled ? "🔊 SFX" : "🔇 OFF";
+  btn.style.color = sfxEnabled ? "#7ee787" : "#8b949e";
+}
+
+function playTone(freq, type, duration, vol = 0.08, slideTo = null) {
+  if (!sfxEnabled) return;
+  try {
+    ensureAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+const SFX = {
+  step: () => playTone(180, "triangle", 0.04, 0.03, 120),
+  hit: () => playTone(260, "sawtooth", 0.09, 0.07, 90),
+  crit: () => { playTone(520, "square", 0.08, 0.08, 880); setTimeout(() => playTone(780, "sawtooth", 0.1, 0.06, 400), 50); },
+  coin: () => { playTone(987, "sine", 0.07, 0.07); setTimeout(() => playTone(1318, "sine", 0.14, 0.07), 65); },
+  heal: () => { playTone(440, "sine", 0.1, 0.07, 660); setTimeout(() => playTone(660, "sine", 0.16, 0.07, 880), 90); },
+  skillQ: () => playTone(620, "sawtooth", 0.22, 0.09, 110),
+  hurt: () => playTone(140, "square", 0.14, 0.09, 55),
+  laser: () => playTone(900, "sawtooth", 0.2, 0.08, 120),
+  portal: () => { playTone(330, "triangle", 0.1, 0.07, 660); setTimeout(() => playTone(660, "triangle", 0.15, 0.07, 990), 80); },
+  win: () => { [523, 659, 783, 1046].forEach((f, i) => setTimeout(() => playTone(f, "square", 0.18, 0.08), i * 110)); },
+  over: () => { [330, 293, 246, 196].forEach((f, i) => setTimeout(() => playTone(f, "sawtooth", 0.22, 0.08), i * 130)); }
+};
+
+// === ตัวแปรเกมหลัก ===
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const TILE = 30, COLS = 20, ROWS = 12;
+
+let map = [], enemies = [], items = [], traps = [], telegraphs = [], pillars = [];
+let floatingTexts = [], slashEffect = 0;
+let floor = 1, ngPlus = 0, gameOver = false, choosingBuff = false, inClassMenu = true, kills = 0;
+let exitPos = { x: 0, y: 0 }, exitLocked = false;
+let boss = null;
+let drone = { active: false, x: 1, y: 1 };
+
+let player = {
+  x: 1, y: 1, hp: 120, maxHp: 120, shield: 0, atk: 28, gold: 0,
+  critChance: 0, lifesteal: 0, qBonus: 1.5, qRange: 1, qMaxCd: 5,
+  eHeal: 45, eMaxCd: 8, trapMult: 1.0, goldMult: 1.0,
+  revive: false, radar: false, vampLord: false, className: "Cyber-Knight", classColor: "#38bdf8"
+};
+let activeBuffs = [], cdQ = 0, cdE = 0;
+
+const CLASSES = {
+  knight: { name: "Cyber-Knight", color: "#38bdf8", hp: 150, atk: 30, crit: 0.05, qBonus: 1.6, qCd: 5, eHeal: 45, drone: false },
+  ninja:  { name: "Neon-Ninja",   color: "#c084fc", hp: 95,  atk: 32, crit: 0.35, qBonus: 1.5, qCd: 3, eHeal: 40, drone: false },
+  mage:   { name: "Techno-Mage",  color: "#34d399", hp: 110, atk: 24, crit: 0.10, qBonus: 1.7, qCd: 4, eHeal: 65, drone: true }
+};
+
+const BIOMES = [
+  { name: "Neon Sector", color: "#00f0ff", wall: "#1e293b", wallEdge: "#38bdf8", floor: "#0b111e", grid: "#152036",
+    m1: { name: "Slime-Bot", color: "#4ade80" }, m2: { name: "Cyber-Drone", color: "#ff2a55" } },
+  { name: "Shadow Grid", color: "#c084fc", wall: "#2e1065", wallEdge: "#a855f7", floor: "#140821", grid: "#24113d",
+    m1: { name: "Glitch-Slime", color: "#a855f7" }, m2: { name: "Void-Assassin", color: "#f43f5e" } },
+  { name: "Solar Core", color: "#fb923c", wall: "#431407", wallEdge: "#f97316", floor: "#1c0a04", grid: "#331409",
+    m1: { name: "Core-Wisp", color: "#facc15" }, m2: { name: "Omega-Guard", color: "#ef4444" } }
+];
+
+function getBiome() {
+  if (floor <= 10) return BIOMES[0];
+  if (floor <= 20) return BIOMES[1];
+  return BIOMES[2];
+}
+function ngMult() { return Math.pow(1.6, ngPlus); }
+
+const BUFF_POOL = [
+  { icon: "⚔️", title: "Blade Overclock", desc: "ATK +10 ถาวร", color: "#38bdf8", apply: () => player.atk += 10 },
+  { icon: "🛡️", title: "Titanium Core", desc: "Max HP +35 & ฮีล +35", color: "#f472b6", apply: () => { player.maxHp += 35; player.hp = Math.min(player.maxHp, player.hp + 35); } },
+  { icon: "🩸", title: "Vampiric Nano", desc: "ฆ่าศัตรูดูดเลือด +15", color: "#fb7185", apply: () => player.lifesteal += 15 },
+  { icon: "⚡", title: "Shockwave Mod", desc: "[Q] แรงขึ้น & ลดคูลดาวน์", color: "#00f0ff", apply: () => { player.qBonus += 0.4; player.qMaxCd = Math.max(2, player.qMaxCd - 1); } },
+  { icon: "💚", title: "Med-Kit Pro", desc: "[E] ฮีล +25 & ลดคูลดาวน์", color: "#34d399", apply: () => { player.eHeal += 25; player.eMaxCd = Math.max(3, player.eMaxCd - 1); } },
+  { icon: "🪙", title: "Greedy Chip", desc: "ได้ทองเพิ่ม +50%", color: "#facc15", apply: () => player.goldMult += 0.5 },
+  { icon: "🎯", title: "Crit Optics", desc: "โอกาสคริติคอล +12%", color: "#f472b6", apply: () => player.critChance = Math.min(0.9, player.critChance + 0.12) }
+];
+
+const RELIC_POOL = {
+  10: [
+    { icon: "🤖", title: "Companion Drone", desc: "โดรนบินตามยิงศัตรูฟรีทุกเทิร์น!", color: "#38bdf8", apply: () => { drone.active = true; } },
+    { icon: "💥", title: "Supernova [Q]", desc: "คลื่นดาบ [Q] กว้าง 2 ช่อง (25 ช่อง!)", color: "#00f0ff", apply: () => { player.qRange = 2; player.qBonus += 0.5; } },
+    { icon: "🥾", title: "Ghost Walk", desc: "กันกับดักเลเซอร์ 100% ถาวร", color: "#fb923c", apply: () => { player.trapMult = 0; } }
+  ],
+  20: [
+    { icon: "🦇", title: "Vampire Lord", desc: "ดูดเลือด +25 & เลือดล้นเป็นเกราะ!", color: "#f43f5e", apply: () => { player.vampLord = true; player.lifesteal += 25; } },
+    { icon: "👼", title: "Auto-Revive", desc: "ตายแล้วชุบชีวิต 1 ครั้ง (HP 60%)", color: "#facc15", apply: () => { player.revive = true; } },
+    { icon: "📡", title: "Map Radar", desc: "ปลดล็อก Fog of War มองเห็นทั้งชั้น!", color: "#34d399", apply: () => { player.radar = true; } }
+  ]
+};
+
+function addFloatingText(text, x, y, color) {
+  floatingTexts.push({ text, x: x * TILE + TILE / 2, y: y * TILE, color, life: 32, vy: -0.9 });
+}
+function logMsg(text, color = "#79c0ff") {
+  const box = document.getElementById("log-box");
+  box.innerHTML = text; box.style.color = color;
+}
+
+function applyThemeUI() {
+  const b = getBiome();
+  document.getElementById("game-root").style.borderColor = b.color;
+  document.getElementById("game-title").style.color = b.color;
+  document.getElementById("biome-badge").innerText = b.name;
+  document.getElementById("biome-badge").style.color = b.color;
+  const ngBadge = document.getElementById("ng-badge");
+  if (ngPlus > 0) { ngBadge.style.display = "inline-block"; ngBadge.innerText = `NG+${ngPlus}`; }
+  else { ngBadge.style.display = "none"; }
+}
+
+function openClassSelect() {
+  inClassMenu = true;
+  document.getElementById("screen-overlay").style.display = "none";
+  document.getElementById("buff-overlay").style.display = "none";
+  document.getElementById("class-overlay").style.display = "flex";
+}
+
+function startWithClass(clsKey) {
+  const c = CLASSES[clsKey];
+  ngPlus = 0; floor = 1; kills = 0; gameOver = false; choosingBuff = false; inClassMenu = false;
+  activeBuffs = []; cdQ = 0; cdE = 0;
+  player = {
+    x: 1, y: 1, hp: c.hp, maxHp: c.hp, shield: 0, atk: c.atk, gold: 0,
+    critChance: c.crit, lifesteal: 0, qBonus: c.qBonus, qRange: 1, qMaxCd: c.qCd,
+    eHeal: c.eHeal, eMaxCd: 8, trapMult: 1.0, goldMult: 1.0,
+    revive: false, radar: false, vampLord: false, className: c.name, classColor: c.color
+  };
+  drone = { active: c.drone, x: 1, y: 1 };
+  document.getElementById("class-overlay").style.display = "none";
+  SFX.portal();
+  generateLevel();
+  logMsg(`🎮 เริ่มเกมด้วยอาชีพ [${c.name}]! ปราบบอสชั้น 10, 20 และ 30`, c.color);
+}
+
+function startNewGamePlus() {
+  ngPlus++;
+  floor = 1;
+  gameOver = false;
+  choosingBuff = false;
+  cdQ = 0; cdE = 0;
+  player.hp = player.maxHp;
+  document.getElementById("screen-overlay").style.display = "none";
+  SFX.portal();
+  generateLevel();
+  logMsg(`🔥 เข้าสู่โหมด NEW GAME+ (NG+${ngPlus})! ศัตรูโหดขึ้น ${Math.round((ngMult() - 1) * 100)}%`, "#fb7185");
+}
+
+function generateLevel() {
+  applyThemeUI();
+  telegraphs = []; pillars = []; enemies = []; items = []; traps = []; boss = null; exitLocked = false;
+  document.getElementById("boss-ui").style.display = "none";
+
+  if (floor === 10 || floor === 20 || floor === 30) {
+    generateBossArena(floor);
+    return;
+  }
+
+  map = Array.from({ length: ROWS }, () => Array(COLS).fill(1));
+  let cx = Math.floor(COLS / 2), cy = Math.floor(ROWS / 2), tiles = [];
+  for (let i = 0; i < 130; i++) {
+    if (map[cy][cx] === 1) { map[cy][cx] = 0; tiles.push({ x: cx, y: cy }); }
+    const d = [[0,1],[0,-1],[1,0],[-1,0]][Math.floor(Math.random()*4)];
+    const nx = cx + d[0], ny = cy + d[1];
+    if (nx > 0 && nx < COLS - 1 && ny > 0 && ny < ROWS - 1) { cx = nx; cy = ny; }
+  }
+
+  const start = tiles.splice(Math.floor(Math.random() * tiles.length), 1)[0];
+  player.x = start.x; player.y = start.y;
+  drone.x = player.x; drone.y = player.y;
+
+  const exit = tiles.splice(Math.floor(Math.random() * tiles.length), 1)[0];
+  exitPos = { x: exit.x, y: exit.y };
+
+  const b = getBiome();
+  const mult = ngMult();
+  const trapCount = Math.min(7, 2 + Math.floor(floor * 0.4));
+  for (let i = 0; i < trapCount && tiles.length > 0; i++) {
+    const t = tiles.splice(Math.floor(Math.random() * tiles.length), 1)[0];
+    traps.push({ x: t.x, y: t.y, dmg: Math.floor((8 + floor * 2) * mult) });
+  }
+
+  const enemyCount = Math.min(7, 2 + Math.floor(floor * 0.25));
+  for (let i = 0; i < enemyCount && tiles.length > 0; i++) {
+    const t = tiles.splice(Math.floor(Math.random() * tiles.length), 1)[0];
+    const isM1 = Math.random() < 0.6;
+    const hp = Math.floor(((isM1 ? 18 : 30) + floor * 6) * mult);
+    enemies.push({
+      x: t.x, y: t.y, type: isM1 ? "m1" : "m2",
+      hp, maxHp: hp, atk: Math.floor(((isM1 ? 4 : 7) + Math.floor(floor * 1.1)) * mult),
+      name: isM1 ? b.m1.name : b.m2.name, color: isM1 ? b.m1.color : b.m2.color
+    });
+  }
+
+  for (let i = 0; i < 4 && tiles.length > 0; i++) {
+    const t = tiles.splice(Math.floor(Math.random() * tiles.length), 1)[0];
+    const isGold = Math.random() < 0.55;
+    items.push({ x: t.x, y: t.y, type: isGold ? "gold" : "potion", val: isGold ? Math.floor((15 + floor * 3) * mult) : 35 });
+  }
+
+  updateUI(); draw();
+}
+
+function generateBossArena(f) {
+  const mult = ngMult();
+  map = Array.from({ length: ROWS }, (_, y) =>
+    Array.from({ length: COLS }, (_, x) => (x === 0 || x === COLS - 1 || y === 0 || y === ROWS - 1) ? 1 : 0)
+  );
+  player.x = 3; player.y = Math.floor(ROWS / 2);
+  drone.x = player.x; drone.y = player.y;
+  exitPos = { x: COLS - 2, y: Math.floor(ROWS / 2) };
+  exitLocked = true;
+
+  if (f === 10) {
+    const hp = Math.floor(260 * mult);
+    boss = { id: 10, name: "🤖 IRON SENTINEL", x: 14, y: 5, hp, maxHp: hp, atk: Math.floor(14 * mult), turn: 0, stun: 0, shield: false };
+    logMsg("⚠️ BOSS FLOOR 10: หลบเลเซอร์กากบาท (+) แล้วอัดตอนมันเครื่องร้อน!", "#ff5577");
+  } else if (f === 20) {
+    const hp = Math.floor(420 * mult);
+    boss = { id: 20, name: "⚡ PHANTOM ASSASSIN", x: 14, y: 5, hp, maxHp: hp, atk: Math.floor(20 * mult), turn: 0, split1: false, split2: false, shield: false };
+    logMsg("⚠️ BOSS FLOOR 20: ระวังการพุ่งฟัน & แยกร่าง (ร่างปลอมเลือด 1)!", "#c084fc");
+  } else if (f === 30) {
+    const hp = Math.floor(650 * mult);
+    boss = { id: 30, name: "👑 ARCHITECT PRIME", x: 14, y: 5, hp, maxHp: hp, atk: Math.floor(24 * mult), turn: 0, phase: 1, shield: false };
+    logMsg("🔥 FINAL BOSS FLOOR 30: ปิดฉากการผจญภัยที่นี่!", "#fb923c");
+  }
+
+  document.getElementById("boss-ui").style.display = "block";
+  updateUI(); draw();
+}
+
+function showDraft(isRelic) {
+  choosingBuff = true;
+  const container = document.getElementById("buff-cards");
+  container.innerHTML = "";
+  const title = document.getElementById("draft-title");
+  const sub = document.getElementById("draft-sub");
+
+  let list;
+  if (isRelic) {
+    title.innerText = "🏆 ปราบบอสสำเร็จ! เลือก Boss Relic ระดับตำนาน";
+    sub.innerText = "ของรางวัลนี้จะทำให้ 10 ชั้นต่อไปเล่นง่ายขึ้นแบบสุดๆ!";
+    list = RELIC_POOL[floor];
+  } else {
+    title.innerText = "✨ ผ่านด่าน! เลือกบัพเสริม 1 อย่าง";
+    sub.innerText = "ด่านต่อไปศัตรูจะเก่งขึ้นนิดหน่อย เลือกให้เหมาะกับคุณ!";
+    list = [...BUFF_POOL].sort(() => 0.5 - Math.random()).slice(0, 3);
+  }
+
+  list.forEach(buff => {
+    const card = document.createElement("button");
+    card.style.cssText = `background:#161b22; border:2px solid ${buff.color}; border-radius:10px; padding:10px; width:165px; cursor:pointer; color:#fff; text-align:center;`;
+    card.innerHTML = `<div style="font-size:24px;">${buff.icon}</div><div style="font-size:12px; font-weight:bold; color:${buff.color}; margin:4px 0;">${buff.title}</div><div style="font-size:11px; color:#cbd5e1;">${buff.desc}</div>`;
+    card.onclick = () => {
+      SFX.portal();
+      buff.apply(); activeBuffs.push(buff.icon);
+      choosingBuff = false; document.getElementById("buff-overlay").style.display = "none";
+      floor++; player.hp = Math.min(player.maxHp, player.hp + 25); cdQ = 0; cdE = 0;
+      logMsg(`✨ รับ [${buff.title}]! เข้าสู่ชั้น ${floor}`, buff.color);
+      generateLevel();
+    };
+    container.appendChild(card);
+  });
+  document.getElementById("buff-overlay").style.display = "flex";
+}
+
+function warpTo(targetFloor) {
+  if (inClassMenu) startWithClass('knight');
+  if (gameOver) { gameOver = false; document.getElementById("screen-overlay").style.display = "none"; }
+  if (targetFloor >= 10) { player.atk = Math.max(player.atk, 45); player.maxHp = Math.max(player.maxHp, 180); player.hp = player.maxHp; }
+  if (targetFloor >= 20) { player.atk = Math.max(player.atk, 70); player.maxHp = Math.max(player.maxHp, 240); player.hp = player.maxHp; drone.active = true; player.qRange = 2; }
+  if (targetFloor >= 30) { player.atk = Math.max(player.atk, 95); player.maxHp = Math.max(player.maxHp, 300); player.hp = player.maxHp; player.vampLord = true; player.lifesteal = 25; }
+  floor = targetFloor;
+  SFX.portal();
+  generateLevel();
+}
+
+function updateUI() {
+  const shieldTxt = player.shield > 0 ? ` (+${player.shield}🛡️)` : "";
+  document.getElementById("hp-txt").innerText = `${player.hp}/${player.maxHp}${shieldTxt}`;
+  document.getElementById("hp-bar").style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+  document.getElementById("class-label").innerText = `${player.className} (ATK)`;
+  document.getElementById("atk-txt").innerText = `${player.atk} (${Math.round(player.critChance * 100)}%🎯)`;
+  document.getElementById("gold-txt").innerText = `${player.gold} 🪙`;
+  document.getElementById("enemies-txt").innerText = enemies.length + (boss ? 1 : 0);
+  document.getElementById("floor-badge").innerText = floor;
+  document.getElementById("buff-strip").innerText = activeBuffs.length ? `บัพ/Relic: ${activeBuffs.join(" ")}` : "บัพ: ยังไม่มี";
+
+  if (boss) {
+    document.getElementById("boss-name").innerText = boss.name + (boss.stun > 0 ? " [STUNNED!]" : "") + (boss.shield ? " [SHIELDED!]" : "");
+    document.getElementById("boss-hp-txt").innerText = `${Math.max(0, boss.hp)}/${boss.maxHp}`;
+    document.getElementById("boss-hp-bar").style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+  }
+
+  const bQ = document.getElementById("btn-q"), bE = document.getElementById("btn-e");
+  bQ.innerText = cdQ <= 0 ? `⚡ [Q] คลื่นดาบ (${player.qRange === 2 ? 'Supernova' : 'รอบตัว'})` : `⚡ [Q] รอ (${cdQ} เทิร์น)`;
+  bQ.disabled = cdQ > 0; bQ.style.opacity = cdQ > 0 ? "0.5" : "1";
+  bE.innerText = cdE <= 0 ? `💚 [E] ฮีลตัวเอง +${player.eHeal}` : `💚 [E] รอ (${cdE} เทิร์น)`;
+  bE.disabled = cdE > 0; bE.style.opacity = cdE > 0 ? "0.5" : "1";
+}
+
+function calcPlayerDmg(baseMult = 1.0) {
+  let dmg = Math.floor(player.atk * baseMult * (0.9 + Math.random() * 0.25));
+  let isCrit = Math.random() < player.critChance;
+  if (isCrit) dmg *= 2;
+  return { dmg, isCrit };
+}
+
+function takePlayerDamage(rawDmg, src) {
+  let dmg = rawDmg;
+  if (player.shield > 0) {
+    const blocked = Math.min(player.shield, dmg);
+    player.shield -= blocked; dmg -= blocked;
+  }
+  player.hp -= dmg;
+  SFX.hurt();
+  addFloatingText(`-${rawDmg}`, player.x, player.y, "#ff3355");
+  logMsg(`🩸 โดน ${src} โจมตี -${rawDmg}!`, "#ff2a55");
+  if (player.hp <= 0) {
+    if (player.revive) {
+      player.revive = false; player.hp = Math.floor(player.maxHp * 0.6);
+      SFX.heal();
+      addFloatingText("REVIVED!", player.x, player.y, "#facc15");
+      logMsg("👼 Auto-Revive ทำงาน! คุณฟื้นคืนชีพขึ้นมาอีกครั้ง!", "#facc15");
+      return;
+    }
+    player.hp = 0; gameOver = true;
+    SFX.over();
+    document.getElementById("btn-ngplus").style.display = "none";
+    document.getElementById("overlay-title").innerText = "GAME OVER";
+    document.getElementById("overlay-title").style.color = "#ff2a55";
+    document.getElementById("overlay-sub").innerText = `อาชีพ: ${player.className} | ไปได้ถึงชั้น ${floor}/30 (NG+${ngPlus})<br>ฆ่าศัตรู ${kills} ตัว | เงิน ${player.gold} 🪙`;
+    document.getElementById("screen-overlay").style.display = "flex";
+  }
+}
+
+function damageBoss(dmg, isCrit = false) {
+  if (!boss) return;
+  if (boss.shield) {
+    addFloatingText("IMMUNE!", boss.x, boss.y, "#38bdf8");
+    logMsg("🛡️ เกราะบอสยังทำงานอยู่! ทำลายเสาพลังงาน (สีฟ้า) ก่อน!", "#38bdf8");
+    return;
+  }
+  if (boss.stun > 0) dmg = Math.floor(dmg * 1.5);
+  boss.hp -= dmg;
+  isCrit ? SFX.crit() : SFX.hit();
+  addFloatingText(isCrit ? `CRIT -${dmg}!` : `-${dmg}`, boss.x, boss.y, isCrit ? "#f472b6" : "#facc15");
+  if (boss.hp <= 0) {
+    const bName = boss.name; boss = null; telegraphs = []; enemies = []; pillars = []; exitLocked = false;
+    player.gold += 200; kills++;
+    document.getElementById("boss-ui").style.display = "none";
+    SFX.win();
+    if (floor === 30) {
+      gameOver = true;
+      document.getElementById("btn-ngplus").style.display = "inline-block";
+      document.getElementById("overlay-title").innerText = ngPlus > 0 ? `🎉 VICTORY (NG+${ngPlus})!` : "🎉 VICTORY!";
+      document.getElementById("overlay-title").style.color = "#facc15";
+      document.getElementById("overlay-sub").innerHTML = `คุณปราบ ARCHITECT PRIME สำเร็จด้วยอาชีพ <b>${player.className}</b>!<br>ฆ่าศัตรูทั้งหมด ${kills} ตัว | Credits รวม ${player.gold} 🪙<br>กด <b>New Game+</b> เพื่อพกบัพทั้งหมดไปลุยรอบที่โหดกว่าเดิม!`;
+      document.getElementById("screen-overlay").style.display = "flex";
+    } else {
+      logMsg(`🏆 ปราบ ${bName} สำเร็จ! ประตูสีทองเปิดแล้ว เดินเข้าเพื่อรับ Boss Relic!`, "#facc15");
+    }
+  }
+}
+
+function onEnemyKilled(e) {
+  kills++;
+  const rew = Math.floor((15 + floor * 4) * player.goldMult);
+  player.gold += rew;
+  addFloatingText(`+${rew}🪙`, e.x, e.y, "#ffd700");
+  if (player.lifesteal > 0) {
+    const heal = player.lifesteal;
+    const over = (player.hp + heal) - player.maxHp;
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    if (player.vampLord && over > 0) player.shield = Math.min(100, player.shield + over);
+  }
+}
+
+function useSkillQ() {
+  if (inClassMenu || gameOver || choosingBuff || cdQ > 0) return;
+  cdQ = player.qMaxCd; slashEffect = 15;
+  SFX.skillQ();
+  const { dmg, isCrit } = calcPlayerDmg(player.qBonus);
+  let hits = 0;
+
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    if (Math.max(Math.abs(enemies[i].x - player.x), Math.abs(enemies[i].y - player.y)) <= player.qRange) {
+      enemies[i].hp -= dmg; hits++;
+      addFloatingText(isCrit ? `CRIT -${dmg}!` : `-${dmg}!`, enemies[i].x, enemies[i].y, isCrit ? "#f472b6" : "#38bdf8");
+      if (enemies[i].hp <= 0) { onEnemyKilled(enemies[i]); enemies.splice(i, 1); }
+    }
+  }
+  if (boss && Math.max(Math.abs(boss.x - player.x), Math.abs(boss.y - player.y)) <= player.qRange) {
+    damageBoss(dmg, isCrit); hits++;
+  }
+  for (let i = pillars.length - 1; i >= 0; i--) {
+    if (Math.max(Math.abs(pillars[i].x - player.x), Math.abs(pillars[i].y - player.y)) <= player.qRange) {
+      pillars[i].hp -= dmg; addFloatingText(`-${dmg}`, pillars[i].x, pillars[i].y, "#00f0ff");
+      if (pillars[i].hp <= 0) { pillars.splice(i, 1); checkBossShield(); }
+    }
+  }
+  logMsg(`⚡ ปล่อยคลื่นดาบ! โดนเป้าหมาย ${hits} จุด${isCrit ? ' (CRITICAL!)' : ''}`, "#38bdf8");
+  endTurn();
+}
+
+function useSkillE() {
+  if (inClassMenu || gameOver || choosingBuff || cdE > 0) return;
+  cdE = player.eMaxCd;
+  SFX.heal();
+  player.hp = Math.min(player.maxHp, player.hp + player.eHeal);
+  addFloatingText(`+${player.eHeal} HP`, player.x, player.y, "#34d399");
+  logMsg(`💚 ฮีลตัวเอง +${player.eHeal} HP!`, "#34d399");
+  endTurn();
+}
+
+function checkBossShield() {
+  if (boss && boss.shield && pillars.length === 0) {
+    boss.shield = false; boss.stun = 2;
+    SFX.win();
+    logMsg("💥 เสาพลังงานถูกทำลายหมดแล้ว! เกราะบอสแตก & ติดสตั๊น!", "#facc15");
+  }
+}
+
+function handleInput(dx, dy) {
+  if (inClassMenu || gameOver || choosingBuff) return;
+  const nx = player.x + dx, ny = player.y + dy;
+  if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS || map[ny][nx] === 1) return;
+
+  if (cdQ > 0) cdQ--; if (cdE > 0) cdE--;
+
+  const pIdx = pillars.findIndex(p => p.x === nx && p.y === ny);
+  if (pIdx !== -1) {
+    const { dmg, isCrit } = calcPlayerDmg(1.0);
+    isCrit ? SFX.crit() : SFX.hit();
+    pillars[pIdx].hp -= dmg;
+    addFloatingText(`-${dmg}`, nx, ny, "#00f0ff");
+    if (pillars[pIdx].hp <= 0) { pillars.splice(pIdx, 1); checkBossShield(); }
+    endTurn(); return;
+  }
+
+  if (boss && boss.x === nx && boss.y === ny) {
+    const { dmg, isCrit } = calcPlayerDmg(1.0);
+    damageBoss(dmg, isCrit);
+    endTurn(); return;
+  }
+
+  const eIdx = enemies.findIndex(e => e.x === nx && e.y === ny);
+  if (eIdx !== -1) {
+    const e = enemies[eIdx];
+    const { dmg, isCrit } = calcPlayerDmg(1.0);
+    isCrit ? SFX.crit() : SFX.hit();
+    e.hp -= dmg;
+    addFloatingText(isCrit ? `CRIT -${dmg}!` : `-${dmg}`, e.x, e.y, isCrit ? "#f472b6" : "#00f0ff");
+    if (e.hp <= 0) { onEnemyKilled(e); enemies.splice(eIdx, 1); logMsg(`💥 กำจัด ${e.name} สำเร็จ!`, "#00ff88"); }
+    endTurn(); return;
+  }
+
+  player.x = nx; player.y = ny;
+  SFX.step();
+
+  const trap = traps.find(t => t.x === nx && t.y === ny);
+  if (trap && player.trapMult > 0) {
+    takePlayerDamage(Math.floor(trap.dmg * player.trapMult), "กับดักเลเซอร์");
+  }
+
+  const iIdx = items.findIndex(it => it.x === nx && it.y === ny);
+  if (iIdx !== -1) {
+    const it = items.splice(iIdx, 1)[0];
+    if (it.type === "gold") { SFX.coin(); player.gold += it.val; addFloatingText(`+${it.val}🪙`, nx, ny, "#ffd700"); }
+    else { SFX.heal(); player.hp = Math.min(player.maxHp, player.hp + it.val); addFloatingText(`+${it.val} HP`, nx, ny, "#d946ef"); }
+  }
+
+  if (player.x === exitPos.x && player.y === exitPos.y) {
+    if (exitLocked) { logMsg("🔒 ประตูล็อกอยู่! ต้องปราบบอสก่อน!", "#ff5577"); }
+    else { SFX.portal(); showDraft(floor === 10 || floor === 20); return; }
+  }
+
+  endTurn();
+}
+
+function endTurn() {
+  if (gameOver) return;
+
+  if (drone.active) {
+    drone.x = player.x; drone.y = player.y;
+    const target = enemies[0] || boss;
+    if (target) {
+      const dDmg = Math.max(8, Math.floor(player.atk * 0.45));
+      if (target === boss) damageBoss(dDmg, false);
+      else { target.hp -= dDmg; addFloatingText(`-${dDmg}`, target.x, target.y, "#38bdf8"); if (target.hp <= 0) { onEnemyKilled(target); enemies.shift(); } }
+    }
+  }
+
+  if (telegraphs.length > 0) {
+    SFX.laser();
+    if (telegraphs.some(t => t.x === player.x && t.y === player.y)) {
+      takePlayerDamage(boss ? boss.atk : 18, "เลเซอร์บอส");
+    }
+    telegraphs = [];
+  }
+
+  if (boss) bossTurn();
+
+  enemies.forEach(e => {
+    const dist = Math.abs(e.x - player.x) + Math.abs(e.y - player.y);
+    if (dist === 1) takePlayerDamage(e.atk, e.name);
+    else if (dist <= 5) {
+      let tx = e.x + Math.sign(player.x - e.x), ty = e.y;
+      if (map[ty][tx] === 1 || enemies.some(o => o.x === tx && o.y === ty) || (tx === player.x && ty === player.y)) {
+        tx = e.x; ty = e.y + Math.sign(player.y - e.y);
+      }
+      if (map[ty][tx] !== 1 && !enemies.some(o => o.x === tx && o.y === ty) && !(tx === player.x && ty === player.y)) { e.x = tx; e.y = ty; }
+    }
+  });
+
+  updateUI(); draw();
+}
+
+function bossTurn() {
+  if (boss.stun > 0) { boss.stun--; return; }
+  boss.turn++;
+
+  if (boss.id === 10) {
+    if (boss.turn % 3 === 1) {
+      for (let x = 1; x < COLS - 1; x++) telegraphs.push({ x, y: boss.y });
+      for (let y = 1; y < ROWS - 1; y++) telegraphs.push({ x: boss.x, y });
+      logMsg("⚠️ IRON SENTINEL ล็อกเป้าเลเซอร์กากบาท (+) หลบด่วน!", "#ff5577");
+    } else if (boss.turn % 3 === 0) {
+      boss.stun = 1; logMsg("🔥 IRON SENTINEL เครื่องร้อน! พุ่งไปรัวดาบได้เลย (ดาเมจ x1.5)!", "#facc15");
+    }
+  } else if (boss.id === 20) {
+    if (!boss.split1 && boss.hp < boss.maxHp * 0.7) { boss.split1 = true; spawnClones(); }
+    else if (!boss.split2 && boss.hp < boss.maxHp * 0.35) { boss.split2 = true; spawnClones(); }
+    if (boss.turn % 2 === 0) {
+      const steps = Math.max(Math.abs(player.x - boss.x), Math.abs(player.y - boss.y));
+      for (let i = 1; i <= steps; i++) {
+        telegraphs.push({ x: boss.x + Math.round((player.x - boss.x) * i / steps), y: boss.y + Math.round((player.y - boss.y) * i / steps) });
+      }
+      logMsg("⚡ PHANTOM เตรียมพุ่งฟัน! เดินหลบออกข้าง!", "#c084fc");
+    } else {
+      boss.x = Math.max(2, Math.min(COLS - 3, player.x + (Math.random() < 0.5 ? 2 : -2)));
+      boss.y = Math.max(2, Math.min(ROWS - 3, player.y + (Math.random() < 0.5 ? 2 : -2)));
+    }
+  } else if (boss.id === 30) {
+    if (boss.phase === 1 && boss.hp < boss.maxHp * 0.5) {
+      boss.phase = 2; boss.shield = true;
+      pillars = [{ x: 6, y: 3, hp: Math.floor(70 * ngMult()) }, { x: 6, y: 8, hp: Math.floor(70 * ngMult()) }];
+      logMsg("🛡️ เฟส 2! ARCHITECT กางเกราะอมตะ ทำลายเสาพลังงาน 2 ต้นก่อน!", "#38bdf8");
+    } else if (boss.phase === 2 && !boss.shield && boss.hp < boss.maxHp * 0.25) {
+      boss.phase = 3; logMsg("🔥 เฟส 3 FINAL OVERLOAD! เลเซอร์คลั่ง!", "#ff2a55");
+    }
+    if (boss.turn % (boss.phase === 3 ? 1 : 2) === 0) {
+      for (let x = 1; x < COLS - 1; x++) telegraphs.push({ x, y: player.y });
+      for (let y = 1; y < ROWS - 1; y++) telegraphs.push({ x: player.x, y });
+    }
+    if (boss.phase === 1 && traps.length < 8) {
+      traps.push({ x: 2 + Math.floor(Math.random() * 14), y: 2 + Math.floor(Math.random() * 8), dmg: Math.floor(18 * ngMult()) });
+    }
+  }
+}
+
+function spawnClones() {
+  for (let i = 0; i < 2; i++) {
+    enemies.push({ x: 4 + Math.floor(Math.random() * 12), y: 2 + Math.floor(Math.random() * 8), type: "clone", hp: 1, maxHp: 1, atk: Math.floor(12 * ngMult()), name: "Shadow Clone", color: "#9333ea" });
+  }
+  logMsg("👥 PHANTOM แยกร่างปลอมออกมา 2 ตัว!", "#c084fc");
+}
+
+function draw() {
+  const b = getBiome();
+  ctx.fillStyle = "#080b11"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (inClassMenu) return;
+
+  const pulse = Math.sin(Date.now() * 0.006) * 2.5;
+  const viewDist = (player.radar || boss) ? 30 : 6.5;
+
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (Math.hypot(x - player.x, y - player.y) > viewDist) {
+        ctx.fillStyle = "#020406"; ctx.fillRect(x * TILE, y * TILE, TILE, TILE); continue;
+      }
+      const tx = x * TILE, ty = y * TILE;
+      if (map[y][x] === 1) {
+        ctx.fillStyle = b.wall; ctx.fillRect(tx, ty, TILE, TILE);
+        ctx.strokeStyle = b.wallEdge; ctx.lineWidth = 1; ctx.strokeRect(tx + 2, ty + 2, TILE - 4, TILE - 4);
+      } else {
+        ctx.fillStyle = b.floor; ctx.fillRect(tx, ty, TILE, TILE);
+        ctx.strokeStyle = b.grid; ctx.strokeRect(tx, ty, TILE, TILE);
+      }
+    }
+  }
+
+  telegraphs.forEach(t => {
+    ctx.fillStyle = Math.sin(Date.now() * 0.02) > 0 ? "rgba(255,42,85,0.45)" : "rgba(255,42,85,0.2)";
+    ctx.fillRect(t.x * TILE, t.y * TILE, TILE, TILE);
+  });
+
+  traps.forEach(t => {
+    if (Math.hypot(t.x - player.x, t.y - player.y) > viewDist) return;
+    ctx.strokeStyle = "#fb923c"; ctx.lineWidth = 2;
+    ctx.strokeRect(t.x * TILE + 6, t.y * TILE + 6, TILE - 12, TILE - 12);
+  });
+
+  if (Math.hypot(exitPos.x - player.x, exitPos.y - player.y) <= viewDist) {
+    const ex = exitPos.x * TILE + TILE / 2, ey = exitPos.y * TILE + TILE / 2;
+    ctx.fillStyle = exitLocked ? "#475569" : (floor % 10 === 0 ? "#facc15" : "#10b981");
+    ctx.beginPath(); ctx.arc(ex, ey, 8 + pulse * 0.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  items.forEach(it => {
+    if (Math.hypot(it.x - player.x, it.y - player.y) > viewDist) return;
+    const ix = it.x * TILE + TILE / 2, iy = it.y * TILE + TILE / 2;
+    ctx.fillStyle = it.type === "gold" ? "#eab308" : "#d946ef";
+    ctx.beginPath(); ctx.arc(ix, iy, 5, 0, Math.PI * 2); ctx.fill();
+  });
+
+  pillars.forEach(p => {
+    const px = p.x * TILE, py = p.y * TILE;
+    ctx.fillStyle = "#0ea5e9"; ctx.fillRect(px + 6, py + 4, TILE - 12, TILE - 8);
+    ctx.fillStyle = "#fff"; ctx.fillRect(px + 11, py + 8, TILE - 22, TILE - 16);
+  });
+
+  enemies.forEach(e => {
+    if (Math.hypot(e.x - player.x, e.y - player.y) > viewDist) return;
+    const ex = e.x * TILE + TILE / 2, ey = e.y * TILE + TILE / 2;
+    ctx.fillStyle = e.color;
+    if (e.type === "m1") { ctx.beginPath(); ctx.arc(ex, ey, 7, Math.PI, 0); ctx.lineTo(ex + 7, ey + 6); ctx.lineTo(ex - 7, ey + 6); ctx.fill(); }
+    else { ctx.fillRect(ex - 7, ey - 8, 14, 14); }
+    ctx.fillStyle = "#1e293b"; ctx.fillRect(ex - 8, ey - 13, 16, 3);
+    ctx.fillStyle = "#ef4444"; ctx.fillRect(ex - 8, ey - 13, 16 * (e.hp / e.maxHp), 3);
+  });
+
+  if (boss) {
+    const bx = boss.x * TILE + TILE / 2, by = boss.y * TILE + TILE / 2;
+    ctx.fillStyle = boss.id === 10 ? "#ff2a55" : (boss.id === 20 ? "#a855f7" : "#f97316");
+    ctx.fillRect(bx - 13, by - 13, 26, 26);
+    if (boss.shield) { ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, 19, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = "#fff"; ctx.fillRect(bx - 7, by - 5, 14, 4);
+  }
+
+  const px = player.x * TILE + TILE / 2, py = player.y * TILE + TILE / 2;
+  ctx.fillStyle = player.classColor; ctx.fillRect(px - 6, py - 5, 12, 12);
+  ctx.fillStyle = "#fbcfe8"; ctx.fillRect(px - 5, py - 11, 10, 6);
+  ctx.fillStyle = "#00f0ff"; ctx.fillRect(px - 6, py - 9, 12, 3);
+
+  if (drone.active) {
+    ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(px - 12, py - 12 + pulse, 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  if (slashEffect > 0) {
+    ctx.strokeStyle = `rgba(56, 189, 248, ${slashEffect / 15})`; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(px, py, TILE * (player.qRange + 0.4), 0, Math.PI * 2); ctx.stroke();
+    slashEffect--;
+  }
+
+  floatingTexts.forEach(ft => {
+    ctx.fillStyle = ft.color; ctx.font = "bold 11px monospace"; ctx.textAlign = "center";
+    ctx.fillText(ft.text, ft.x, ft.y); ft.y += ft.vy; ft.life--;
+  });
+  floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+}
+
+document.addEventListener("keydown", e => {
+  if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)) e.preventDefault();
+  const k = e.key.toLowerCase();
+  if (e.key === "ArrowUp" || k === "w") handleInput(0, -1);
+  if (e.key === "ArrowDown" || k === "s") handleInput(0, 1);
+  if (e.key === "ArrowLeft" || k === "a") handleInput(-1, 0);
+  if (e.key === "ArrowRight" || k === "d") handleInput(1, 0);
+  if (k === "q") useSkillQ();
+  if (k === "e") useSkillE();
+});
+
+function gameLoop() { draw(); requestAnimationFrame(gameLoop); }
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
